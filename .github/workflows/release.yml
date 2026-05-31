@@ -1,0 +1,51 @@
+name: Release
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openscad xvfb
+          
+      - name: Build STL
+        run: |
+          mkdir -p build
+          openscad -o build/lenovo_m93_wall_mount.stl lenovo_m93_wall_mount.scad
+          
+      - name: Build PNG Front
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1024x1024x24" \
+            openscad -o build/lenovo_m93_wall_mount_front.png \
+            --colorscheme=Tomorrow \
+            --camera=0,0,0,55,0,45,500 \
+            --autocenter --viewall \
+            --imgsize=1024,1024 \
+            lenovo_m93_wall_mount.scad
+            
+      - name: Build PNG Rear
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1024x1024x24" \
+            openscad -o build/lenovo_m93_wall_mount_rear.png \
+            --colorscheme=Tomorrow \
+            --camera=0,0,0,55,0,225,500 \
+            --autocenter --viewall \
+            --imgsize=1024,1024 \
+            lenovo_m93_wall_mount.scad
+            
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: |
+            build/lenovo_m93_wall_mount.stl
+            build/lenovo_m93_wall_mount_front.png
+            build/lenovo_m93_wall_mount_rear.png
